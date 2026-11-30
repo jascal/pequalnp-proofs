@@ -4604,3 +4604,4 @@ end PEqualNP.Outside.L_meta_114845_aux
 
 theorem PEqualNP.Outside.L_meta_114845 : ∀ s : ℕ, PEqualNP.MetaComplexity.HasCircuitSize 7 (fun x : Fin 7 → Bool => Nat.testBit 312082571753693014493864416909379764224 (∑ i : Fin 7, if x i then 2 ^ (i : ℕ) else 0)) s → ∃ C : PEqualNP.CircuitLowerBounds.Circuit, PEqualNP.MetaComplexity.Monotone2 C ∧ C.size ≤ s ∧ ∀ x : Fin 7 → Bool, C.eval (List.ofFn x) = Nat.testBit 312082571753693014493864416909379764224 (∑ i : Fin 7, if x i then 2 ^ (i : ℕ) else 0) := by
   exact PEqualNP.Outside.L_meta_114845_aux.tabletwo
+
