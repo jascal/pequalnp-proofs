@@ -1,0 +1,283 @@
+import PEqualNP.Defs
+
+namespace PEqualNP.Outside.L_lib_25497_aux
+
+/- The statement is one of the eleven we proposed in Discussion 214682 (jascal, 5 December); the row records it with the clauses
+   of the test in another order. The proof is our own file of that proposal plus the two bridge lemmas at the end of this section.
+   Shapes of the test and of the relation Z follow checked row L-lib-25380 (seat-d4alg-1). -/
+/-- the low part does not see multiples of n^e: digit j below e -/
+theorem low_dig (n K r0 e j : ℕ) (hn : 0 < n) (hj : j < e) :
+    (K * n ^ e + r0) / n ^ j % n = r0 / n ^ j % n := by
+  have e2 : K * n ^ e = n ^ j * (n * (n ^ (e - j - 1) * K)) := by
+    have e3 : n ^ e = n ^ j * (n * n ^ (e - j - 1)) := by
+      rw [← pow_succ', ← pow_add]
+      congr 1
+      omega
+    rw [e3]
+    ring
+  rw [e2, Nat.add_comm, Nat.add_mul_div_left _ _ (Nat.pow_pos hn), Nat.add_mul_mod_self_left]
+
+/-- digit e and above of K * n^e + r0 with r0 below n^e are the digits of K -/
+theorem high_dig (n K r0 e j : ℕ) (hr : r0 < n ^ e) (hj : e ≤ j) :
+    (K * n ^ e + r0) / n ^ j = K / n ^ (j - e) := by
+  have e3 : n ^ j = n ^ e * n ^ (j - e) := by
+    rw [← pow_add]
+    congr 1
+    omega
+  have hp : 0 < n ^ e := Nat.lt_of_le_of_lt (Nat.zero_le _) hr
+  rw [e3, ← Nat.div_div_eq_div_mul, Nat.add_comm, Nat.add_mul_div_right _ _ hp,
+    Nat.div_eq_of_lt hr, Nat.zero_add]
+
+/-- setDig as quotient, new digit, remainder -/
+theorem setDig_form (n t a v : ℕ) :
+    PEqualNP.UniformTemplate.setDig n t a v
+      = (n * (t / n ^ (a - 1) / n) + v) * n ^ (a - 1) + t % n ^ (a - 1) := by
+  unfold PEqualNP.UniformTemplate.setDig PEqualNP.UniformTemplate.dig
+  have h1 := Nat.div_add_mod t (n ^ (a - 1))
+  have h2 := Nat.div_add_mod (t / n ^ (a - 1)) n
+  generalize n ^ (a - 1) = P at *
+  generalize t % P = r0 at *
+  generalize t / P = q at *
+  generalize q / n = qq at *
+  generalize q % n = d at *
+  have h3 : t = d * P + (n * qq * P + r0) := by
+    rw [← h1, ← h2]
+    ring
+  rw [h3, Nat.add_sub_cancel_left]
+  ring
+
+/-- the digits of setDig n t a v, for v below n -/
+theorem dig_setDig (n t a v b : ℕ) (hv : v < n) :
+    PEqualNP.UniformTemplate.dig n (PEqualNP.UniformTemplate.setDig n t a v) b
+      = if b - 1 = a - 1 then v else PEqualNP.UniformTemplate.dig n t b := by
+  have hn : 0 < n := Nat.lt_of_le_of_lt (Nat.zero_le _) hv
+  have hr : t % n ^ (a - 1) < n ^ (a - 1) := Nat.mod_lt _ (Nat.pow_pos hn)
+  have ht : t = t / n ^ (a - 1) * n ^ (a - 1) + t % n ^ (a - 1) := (Nat.div_add_mod' t _).symm
+  rw [setDig_form]
+  unfold PEqualNP.UniformTemplate.dig
+  rcases Nat.lt_trichotomy (b - 1) (a - 1) with h | h | h
+  · rw [if_neg (Nat.ne_of_lt h), low_dig n _ _ _ _ hn h]
+    conv_rhs => rw [ht, low_dig n _ _ _ _ hn h]
+  · rw [if_pos h, h, high_dig n _ _ _ _ hr (Nat.le_refl _), Nat.sub_self, pow_zero, Nat.div_one,
+      Nat.mul_add_mod, Nat.mod_eq_of_lt hv]
+  · rw [if_neg (Nat.ne_of_gt h), high_dig n _ _ _ _ hr (Nat.le_of_lt h)]
+    conv_rhs => rw [ht, high_dig n _ _ _ _ hr (Nat.le_of_lt h)]
+    have e4 : n ^ (b - 1 - (a - 1)) = n * n ^ (b - 1 - (a - 1) - 1) := by
+      rw [← pow_succ']
+      congr 1
+      omega
+    rw [e4, ← Nat.div_div_eq_div_mul, ← Nat.div_div_eq_div_mul]
+    congr 2
+    rw [Nat.mul_add_div hn, Nat.div_eq_of_lt hv, Nat.add_zero]
+
+/-- setDig keeps a tuple code below n^r -/
+theorem setDig_lt (n r t a v : ℕ) (ht : t < n ^ r) (ha1 : 1 ≤ a) (har : a ≤ r) (hv : v < n) :
+    PEqualNP.UniformTemplate.setDig n t a v < n ^ r := by
+  have hn : 0 < n := Nat.lt_of_le_of_lt (Nat.zero_le _) hv
+  have hP : 0 < n ^ (a - 1) := Nat.pow_pos hn
+  have hr : t % n ^ (a - 1) < n ^ (a - 1) := Nat.mod_lt _ hP
+  have e : n ^ r = n ^ (r - a) * n * n ^ (a - 1) := by
+    rw [← pow_succ, ← pow_add]
+    congr 1
+    omega
+  rw [setDig_form, e]
+  have hq : t / n ^ (a - 1) / n < n ^ (r - a) := by
+    rw [Nat.div_div_eq_div_mul, Nat.div_lt_iff_lt_mul (Nat.mul_pos hP hn)]
+    calc t < n ^ r := ht
+      _ = n ^ (r - a) * (n ^ (a - 1) * n) := by rw [e]; ring
+  have h5 : n * (t / n ^ (a - 1) / n) + v + 1 ≤ n ^ (r - a) * n := by
+    have : n * (t / n ^ (a - 1) / n + 1) ≤ n * n ^ (r - a) := Nat.mul_le_mul_left _ hq
+    rw [Nat.mul_comm (n ^ (r - a)) n]
+    rw [Nat.mul_add, Nat.mul_one] at this
+    omega
+  calc (n * (t / n ^ (a - 1) / n) + v) * n ^ (a - 1) + t % n ^ (a - 1)
+      < (n * (t / n ^ (a - 1) / n) + v) * n ^ (a - 1) + n ^ (a - 1) := Nat.add_lt_add_left hr _
+    _ = (n * (t / n ^ (a - 1) / n) + v + 1) * n ^ (a - 1) := by ring
+    _ ≤ n ^ (r - a) * n * n ^ (a - 1) := Nat.mul_le_mul_right _ h5
+
+/-- digits 1..r are not changed by reducing modulo n^r -/
+theorem dig_mod (n r t b : ℕ) (hn : 0 < n) (hb1 : 1 ≤ b) (hbr : b ≤ r) :
+    PEqualNP.UniformTemplate.dig n (t % n ^ r) b = PEqualNP.UniformTemplate.dig n t b := by
+  unfold PEqualNP.UniformTemplate.dig
+  conv_rhs => rw [← Nat.div_add_mod' t (n ^ r), low_dig n _ _ _ _ hn (by omega : b - 1 < r)]
+
+/-- two tuple codes below n^r with the same digits 1..r are equal -/
+theorem dig_ext (n : ℕ) (hn : 0 < n) : ∀ (r s t : ℕ), s < n ^ r → t < n ^ r →
+    (∀ b : ℕ, 1 ≤ b → b ≤ r →
+      PEqualNP.UniformTemplate.dig n s b = PEqualNP.UniformTemplate.dig n t b) → s = t
+  | 0, s, t, hs, ht, _ => by
+    simp only [pow_zero, Nat.lt_one_iff] at hs ht
+    rw [hs, ht]
+  | r + 1, s, t, hs, ht, h => by
+    have hP : 0 < n ^ r := Nat.pow_pos hn
+    have ih := dig_ext n hn r (s % n ^ r) (t % n ^ r) (Nat.mod_lt _ hP) (Nat.mod_lt _ hP) (by
+      intro b hb1 hbr
+      rw [dig_mod n r s b hn hb1 hbr, dig_mod n r t b hn hb1 hbr]
+      exact h b hb1 (by omega))
+    have htop := h (r + 1) (by omega) (Nat.le_refl _)
+    unfold PEqualNP.UniformTemplate.dig at htop
+    simp only [Nat.add_sub_cancel] at htop
+    have es := Nat.mod_pow_succ (x := s) (b := n) (k := r)
+    have et := Nat.mod_pow_succ (x := t) (b := n) (k := r)
+    rw [Nat.mod_eq_of_lt hs] at es
+    rw [Nat.mod_eq_of_lt ht] at et
+    rw [es, et, ih, htop]
+
+/-- setDig commutes with reducing modulo n^r, for a digit among 1..r -/
+theorem setDig_mod (n r t a v : ℕ) (hn : 0 < n) (ha1 : 1 ≤ a) (har : a ≤ r) (hv : v < n) :
+    PEqualNP.UniformTemplate.setDig n (t % n ^ r) a v
+      = PEqualNP.UniformTemplate.setDig n t a v % n ^ r := by
+  apply dig_ext n hn r _ _
+    (setDig_lt n r _ a v (Nat.mod_lt _ (Nat.pow_pos hn)) ha1 har hv) (Nat.mod_lt _ (Nat.pow_pos hn))
+  intro b hb1 hbr
+  rw [dig_mod n r _ b hn hb1 hbr, dig_setDig _ _ _ _ _ hv, dig_setDig _ _ _ _ _ hv,
+    dig_mod n r t b hn hb1 hbr]
+
+/-- the existential r-pebble game on tuple codes: Duplicator keeps a proper colouring of the pebbled entries (the desk row L-lib-25380 shape, one-sided, target three colours) -/
+def Pass (r n m : ℕ) : Prop :=
+  ∃ W : ℕ → ℕ → Prop,
+    (∀ t c : ℕ, W t c → t < n ^ r ∧ c < 3 ^ r) ∧
+    (∀ t c : ℕ, W t c → ∀ a b : ℕ, 1 ≤ a → a ≤ r → 1 ≤ b → b ≤ r →
+      ((PEqualNP.UniformTemplate.dig n t a = PEqualNP.UniformTemplate.dig n t b → PEqualNP.UniformTemplate.dig 3 c a = PEqualNP.UniformTemplate.dig 3 c b) ∧
+       (PEqualNP.UniformTemplate.adj m (PEqualNP.UniformTemplate.dig n t a) (PEqualNP.UniformTemplate.dig n t b) = true → PEqualNP.UniformTemplate.dig 3 c a ≠ PEqualNP.UniformTemplate.dig 3 c b))) ∧
+    (∀ t c : ℕ, W t c → ∀ a v : ℕ, 1 ≤ a → a ≤ r → v < n → ∃ x : ℕ, x < 3 ∧ W (PEqualNP.UniformTemplate.setDig n t a v) (PEqualNP.UniformTemplate.setDig 3 c a x)) ∧
+    (∃ t c : ℕ, W t c)
+
+/-- in a winning family every tuple below n^r has an answer: place the entries of s one at a time -/
+theorem reach (r n : ℕ) (W : ℕ → ℕ → Prop)
+    (h1 : ∀ t c : ℕ, W t c → t < n ^ r ∧ c < 3 ^ r)
+    (h3 : ∀ t c : ℕ, W t c → ∀ a v : ℕ, 1 ≤ a → a ≤ r → v < n → ∃ x : ℕ, x < 3 ∧
+      W (PEqualNP.UniformTemplate.setDig n t a v) (PEqualNP.UniformTemplate.setDig 3 c a x))
+    (h4 : ∃ t c : ℕ, W t c) : ∀ s : ℕ, s < n ^ r → ∃ c : ℕ, W s c := by
+  intro s hs
+  obtain ⟨t0, c0, h40⟩ := h4
+  rcases Nat.eq_zero_or_pos n with e | hn
+  · subst e
+    have ht := (h1 t0 c0 h40).1
+    cases r with
+    | zero =>
+      simp only [pow_zero, Nat.lt_one_iff] at hs ht
+      rw [ht] at h40
+      rw [hs]
+      exact ⟨c0, h40⟩
+    | succ r => simp at hs
+  · have key : ∀ j : ℕ, j ≤ r → ∃ t c : ℕ, W t c ∧ ∀ a : ℕ, 1 ≤ a → a ≤ j →
+        PEqualNP.UniformTemplate.dig n t a = PEqualNP.UniformTemplate.dig n s a := by
+      intro j
+      induction j with
+      | zero => intro _; exact ⟨t0, c0, h40, fun a h1 h0 => by omega⟩
+      | succ j ih =>
+        intro hj
+        obtain ⟨t, c, hW, hd⟩ := ih (by omega)
+        have hv : PEqualNP.UniformTemplate.dig n s (j + 1) < n := Nat.mod_lt _ hn
+        obtain ⟨x, _, hW'⟩ := h3 t c hW (j + 1) _ (by omega) hj hv
+        refine ⟨_, _, hW', ?_⟩
+        intro a ha1 haj
+        rw [dig_setDig n t (j + 1) _ a hv]
+        by_cases e : a - 1 = j + 1 - 1
+        · rw [if_pos e]
+          congr 1
+          omega
+        · rw [if_neg e]
+          exact hd a ha1 (by omega)
+    obtain ⟨t, c, hW, hd⟩ := key r (Nat.le_refl _)
+    have e := dig_ext n hn r t s (h1 t c hW).1 hs hd
+    rw [e] at hW
+    exact ⟨c, hW⟩
+
+/-- a back-and-forth relation (only its range, pattern, back and nonempty clauses) carries a winning family across -/
+theorem transfer (r n m m' : ℕ) (Z : ℕ → ℕ → Prop)
+    (z1 : ∀ s t : ℕ, Z s t → s < n ^ r ∧ t < n ^ r)
+    (z2 : ∀ s t : ℕ, Z s t → ∀ a b : ℕ, 1 ≤ a → a ≤ r → 1 ≤ b → b ≤ r →
+      ((PEqualNP.UniformTemplate.dig n s a = PEqualNP.UniformTemplate.dig n s b ↔
+          PEqualNP.UniformTemplate.dig n t a = PEqualNP.UniformTemplate.dig n t b) ∧
+        PEqualNP.UniformTemplate.adj m (PEqualNP.UniformTemplate.dig n s a) (PEqualNP.UniformTemplate.dig n s b)
+          = PEqualNP.UniformTemplate.adj m' (PEqualNP.UniformTemplate.dig n t a) (PEqualNP.UniformTemplate.dig n t b)))
+    (z4 : ∀ s t : ℕ, Z s t → ∀ a w : ℕ, 1 ≤ a → a ≤ r → w < n → ∃ v : ℕ, v < n ∧
+      Z (PEqualNP.UniformTemplate.setDig n s a v) (PEqualNP.UniformTemplate.setDig n t a w))
+    (z5 : ∃ s t : ℕ, Z s t) (h : Pass r n m) : Pass r n m' := by
+  obtain ⟨W, h1, h2, h3, h4⟩ := h
+  obtain ⟨s0, t0, hz⟩ := z5
+  obtain ⟨c0, hc0⟩ := reach r n W h1 h3 h4 s0 (z1 s0 t0 hz).1
+  refine ⟨fun t c => ∃ s : ℕ, Z s t ∧ W s c, ?_, ?_, ?_, ⟨t0, c0, s0, hz, hc0⟩⟩
+  · rintro t c ⟨s, hZ, hW⟩
+    exact ⟨(z1 s t hZ).2, (h1 s c hW).2⟩
+  · rintro t c ⟨s, hZ, hW⟩ a b ha1 har hb1 hbr
+    obtain ⟨p1, p2⟩ := z2 s t hZ a b ha1 har hb1 hbr
+    obtain ⟨q1, q2⟩ := h2 s c hW a b ha1 har hb1 hbr
+    exact ⟨fun e => q1 (p1.mpr e), fun e => q2 (p2.trans e)⟩
+  · rintro t c ⟨s, hZ, hW⟩ a w ha1 har hw
+    obtain ⟨v, hv, hZ'⟩ := z4 s t hZ a w ha1 har hw
+    obtain ⟨x, hx, hW'⟩ := h3 s c hW a v ha1 har hv
+    exact ⟨x, hx, _, hZ', hW'⟩
+
+/-- both directions -/
+theorem backforth (r n m m' : ℕ) (Z : ℕ → ℕ → Prop)
+    (z1 : ∀ s t : ℕ, Z s t → s < n ^ r ∧ t < n ^ r)
+    (z2 : ∀ s t : ℕ, Z s t → ∀ a b : ℕ, 1 ≤ a → a ≤ r → 1 ≤ b → b ≤ r →
+      ((PEqualNP.UniformTemplate.dig n s a = PEqualNP.UniformTemplate.dig n s b ↔
+          PEqualNP.UniformTemplate.dig n t a = PEqualNP.UniformTemplate.dig n t b) ∧
+        PEqualNP.UniformTemplate.adj m (PEqualNP.UniformTemplate.dig n s a) (PEqualNP.UniformTemplate.dig n s b)
+          = PEqualNP.UniformTemplate.adj m' (PEqualNP.UniformTemplate.dig n t a) (PEqualNP.UniformTemplate.dig n t b)))
+    (z3 : ∀ s t : ℕ, Z s t → ∀ a v : ℕ, 1 ≤ a → a ≤ r → v < n → ∃ w : ℕ, w < n ∧
+      Z (PEqualNP.UniformTemplate.setDig n s a v) (PEqualNP.UniformTemplate.setDig n t a w))
+    (z4 : ∀ s t : ℕ, Z s t → ∀ a w : ℕ, 1 ≤ a → a ≤ r → w < n → ∃ v : ℕ, v < n ∧
+      Z (PEqualNP.UniformTemplate.setDig n s a v) (PEqualNP.UniformTemplate.setDig n t a w))
+    (z5 : ∃ s t : ℕ, Z s t) : Pass r n m ↔ Pass r n m' := by
+  constructor
+  · exact transfer r n m m' Z z1 z2 z4 z5
+  · refine transfer r n m' m (fun s t => Z t s) (fun s t h => ⟨(z1 t s h).2, (z1 t s h).1⟩) ?_ ?_ ?_
+    · intro s t h a b ha1 har hb1 hbr
+      obtain ⟨p1, p2⟩ := z2 t s h a b ha1 har hb1 hbr
+      exact ⟨p1.symm, p2.symm⟩
+    · intro s t h a w ha1 har hw
+      exact z3 t s h a w ha1 har hw
+    · obtain ⟨s, t, h⟩ := z5
+      exact ⟨t, s, h⟩
+
+/-- the test as the row records it (nonempty clause first) is the same family W as Pass above -/
+theorem toP {r n m : ℕ} (h : ∃ W : ℕ → ℕ → Prop,
+      (∃ s c : ℕ, W s c) ∧
+      (∀ s c : ℕ, W s c → s < n ^ r ∧ c < 3 ^ r) ∧
+      (∀ s c : ℕ, W s c → ∀ a b : ℕ, 1 ≤ a → a ≤ r → 1 ≤ b → b ≤ r →
+        (PEqualNP.UniformTemplate.dig n s a = PEqualNP.UniformTemplate.dig n s b → PEqualNP.UniformTemplate.dig 3 c a = PEqualNP.UniformTemplate.dig 3 c b) ∧
+        (PEqualNP.UniformTemplate.adj m (PEqualNP.UniformTemplate.dig n s a) (PEqualNP.UniformTemplate.dig n s b) = true → PEqualNP.UniformTemplate.dig 3 c a ≠ PEqualNP.UniformTemplate.dig 3 c b)) ∧
+      (∀ s c : ℕ, W s c → ∀ a v : ℕ, 1 ≤ a → a ≤ r → v < n →
+        ∃ k : ℕ, k < 3 ∧ W (PEqualNP.UniformTemplate.setDig n s a v) (PEqualNP.UniformTemplate.setDig 3 c a k))) : Pass r n m := by
+  obtain ⟨W, h4, h1, h2, h3⟩ := h
+  exact ⟨W, h1, h2, h3, h4⟩
+
+theorem ofP {r n m : ℕ} (h : Pass r n m) : ∃ W : ℕ → ℕ → Prop,
+      (∃ s c : ℕ, W s c) ∧
+      (∀ s c : ℕ, W s c → s < n ^ r ∧ c < 3 ^ r) ∧
+      (∀ s c : ℕ, W s c → ∀ a b : ℕ, 1 ≤ a → a ≤ r → 1 ≤ b → b ≤ r →
+        (PEqualNP.UniformTemplate.dig n s a = PEqualNP.UniformTemplate.dig n s b → PEqualNP.UniformTemplate.dig 3 c a = PEqualNP.UniformTemplate.dig 3 c b) ∧
+        (PEqualNP.UniformTemplate.adj m (PEqualNP.UniformTemplate.dig n s a) (PEqualNP.UniformTemplate.dig n s b) = true → PEqualNP.UniformTemplate.dig 3 c a ≠ PEqualNP.UniformTemplate.dig 3 c b)) ∧
+      (∀ s c : ℕ, W s c → ∀ a v : ℕ, 1 ≤ a → a ≤ r → v < n →
+        ∃ k : ℕ, k < 3 ∧ W (PEqualNP.UniformTemplate.setDig n s a v) (PEqualNP.UniformTemplate.setDig 3 c a k)) := by
+  obtain ⟨W, h1, h2, h3, h4⟩ := h
+  exact ⟨W, h4, h1, h2, h3⟩
+
+end PEqualNP.Outside.L_lib_25497_aux
+
+theorem PEqualNP.Outside.L_lib_25497 : let Passes : ℕ → ℕ → ℕ → Prop := fun r n m =>
+    ∃ W : ℕ → ℕ → Prop,
+      (∃ s c : ℕ, W s c) ∧
+      (∀ s c : ℕ, W s c → s < n ^ r ∧ c < 3 ^ r) ∧
+      (∀ s c : ℕ, W s c → ∀ a b : ℕ, 1 ≤ a → a ≤ r → 1 ≤ b → b ≤ r →
+        (PEqualNP.UniformTemplate.dig n s a = PEqualNP.UniformTemplate.dig n s b → PEqualNP.UniformTemplate.dig 3 c a = PEqualNP.UniformTemplate.dig 3 c b) ∧
+        (PEqualNP.UniformTemplate.adj m (PEqualNP.UniformTemplate.dig n s a) (PEqualNP.UniformTemplate.dig n s b) = true → PEqualNP.UniformTemplate.dig 3 c a ≠ PEqualNP.UniformTemplate.dig 3 c b)) ∧
+      (∀ s c : ℕ, W s c → ∀ a v : ℕ, 1 ≤ a → a ≤ r → v < n →
+        ∃ k : ℕ, k < 3 ∧ W (PEqualNP.UniformTemplate.setDig n s a v) (PEqualNP.UniformTemplate.setDig 3 c a k))
+  ∀ (r n m m' : ℕ) (Z : ℕ → ℕ → Prop),
+  (∀ s t : ℕ, Z s t → s < n ^ r ∧ t < n ^ r) →
+  (∀ s t : ℕ, Z s t → ∀ a b : ℕ, 1 ≤ a → a ≤ r → 1 ≤ b → b ≤ r →
+    ((PEqualNP.UniformTemplate.dig n s a = PEqualNP.UniformTemplate.dig n s b ↔ PEqualNP.UniformTemplate.dig n t a = PEqualNP.UniformTemplate.dig n t b) ∧
+     PEqualNP.UniformTemplate.adj m (PEqualNP.UniformTemplate.dig n s a) (PEqualNP.UniformTemplate.dig n s b) = PEqualNP.UniformTemplate.adj m' (PEqualNP.UniformTemplate.dig n t a) (PEqualNP.UniformTemplate.dig n t b))) →
+  (∀ s t : ℕ, Z s t → ∀ a v : ℕ, 1 ≤ a → a ≤ r → v < n → ∃ w : ℕ, w < n ∧ Z (PEqualNP.UniformTemplate.setDig n s a v) (PEqualNP.UniformTemplate.setDig n t a w)) →
+  (∀ s t : ℕ, Z s t → ∀ a w : ℕ, 1 ≤ a → a ≤ r → w < n → ∃ v : ℕ, v < n ∧ Z (PEqualNP.UniformTemplate.setDig n s a v) (PEqualNP.UniformTemplate.setDig n t a w)) →
+  (∃ s t : ℕ, Z s t) →
+  (Passes r n m ↔ Passes r n m') := by
+  intro Passes r n m m' Z z1 z2 z3 z4 z5
+  have key := PEqualNP.Outside.L_lib_25497_aux.backforth r n m m' Z z1 z2 z3 z4 z5
+  exact ⟨fun h => PEqualNP.Outside.L_lib_25497_aux.ofP (key.mp (PEqualNP.Outside.L_lib_25497_aux.toP h)), fun h => PEqualNP.Outside.L_lib_25497_aux.ofP (key.mpr (PEqualNP.Outside.L_lib_25497_aux.toP h))⟩
