@@ -17,7 +17,7 @@ complete multipartite graph of every good chi, so the tolerant floor gives the b
 Sources and credit:
 * The two namespaces K473 and K476 below (with K473_final, K476_final) are the merged files `L_clb_473.lean` (product count) and `L_clb_476.lean`
   (tolerant monotone floor) of this repository, by koolkao, copied whole with only the namespace renamed (Apache-2.0),
-  because a file here may import only Mathlib and PEqualNP.Defs.
+  because a file here may use only the Mathlib and PEqualNP.Defs modules.
 * The statements of the rows L-clb-474 (clique share) and L-clb-475 (path averaging) are used through the private lemmas
   `share` and `averaging` below, proved here from scratch; those two rows are conjecture rows that other contributors have
   asked for, and this file makes no claim on them.
